@@ -54,6 +54,7 @@ import {
   updateEvent,
   updateTalk,
 } from "../lib/api";
+import { ariaBool } from "../lib/aria";
 import { talkLabel } from "../lib/talks";
 import { manageUrl } from "../lib/urls";
 import styles from "./Manage.module.css";
@@ -394,7 +395,7 @@ function ManageView(props: {
               role="tab"
               id={`tab-${t.id}`}
               class={styles.tab}
-              aria-selected={tab() === t.id ? "true" : "false"}
+              aria-selected={ariaBool(tab() === t.id)}
               aria-controls={`panel-${t.id}`}
               onClick={() => setTab(t.id)}
             >
@@ -915,7 +916,7 @@ function CommentsTab(props: {
           <input
             type="checkbox"
             role="switch"
-            aria-checked={props.commentsOpen ? "true" : "false"}
+            aria-checked={ariaBool(props.commentsOpen)}
             class={styles.switch}
             checked={props.commentsOpen}
             onChange={(e) => props.onToggleOpen(e.currentTarget.checked)}

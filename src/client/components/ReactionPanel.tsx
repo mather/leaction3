@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { REACTION_KINDS, type ReactionCounts, type ReactionKind } from "../../shared/protocol";
+import { ariaBool } from "../lib/aria";
 import { reactionPercents, reactionTotal } from "../lib/reactions";
 import { loadReactionsOpen, saveReactionsOpen } from "../lib/reactions-open";
 import { Icon, type IconName } from "./Icon";
@@ -52,7 +53,7 @@ export function ReactionPanel(props: {
       <button
         type="button"
         class={styles.head}
-        aria-expanded={open() ? "true" : "false"}
+        aria-expanded={ariaBool(open())}
         aria-controls="reaction-body"
         onClick={toggle}
       >
@@ -88,7 +89,7 @@ export function ReactionPanel(props: {
                     style={{ "--c": r.color }}
                     title={r.title}
                     aria-label={`${r.title}、${percents()?.[kind] ?? 0}%`}
-                    aria-pressed={selected() ? "true" : "false"}
+                    aria-pressed={ariaBool(selected())}
                     disabled={props.disabled}
                     onClick={() => props.onSelect(selected() ? null : kind)}
                   >

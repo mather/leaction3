@@ -21,6 +21,7 @@ import { Sheet } from "../components/Sheet";
 import { UrlField } from "../components/UrlField";
 import { markJoined, track, trackView } from "../lib/analytics";
 import { ApiError, ensureSession, getAdmin, getEvent } from "../lib/api";
+import { ariaBool } from "../lib/aria";
 import { loadNoticeAcked, saveNoticeAcked } from "../lib/first-visit";
 import { loadLastViewedTalk, saveLastViewedTalk } from "../lib/last-talk";
 import { useLeaveGuard } from "../lib/leave-guard";
@@ -710,7 +711,7 @@ function CommentCard(props: {
         type="button"
         class={styles.likeButton}
         aria-label={props.comment.mine ? "自分のコメントにはいいねできません" : "いいね"}
-        aria-pressed={props.comment.likedByMe ? "true" : "false"}
+        aria-pressed={ariaBool(props.comment.likedByMe)}
         data-liked={props.comment.likedByMe ? "" : undefined}
         disabled={props.comment.mine || !props.connected}
         onClick={() => props.onLike(!props.comment.likedByMe)}

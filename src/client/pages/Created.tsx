@@ -4,6 +4,7 @@ import button from "../components/button.module.css";
 import { Icon } from "../components/Icon";
 import { UrlField } from "../components/UrlField";
 import { trackView } from "../lib/analytics";
+import { ariaBool } from "../lib/aria";
 import { withSource } from "../lib/traffic";
 import { eventUrl, manageUrl } from "../lib/urls";
 import styles from "./Created.module.css";
@@ -164,7 +165,7 @@ export function Created(props: { id: string; ownerToken: string; name: string })
         <button
           type="button"
           class={`${button.primary} ${button.block}`}
-          aria-disabled={saved() ? "false" : "true"}
+          aria-disabled={ariaBool(!saved())}
           aria-describedby={saved() ? undefined : "created-next-hint"}
           onClick={goEvent}
         >
