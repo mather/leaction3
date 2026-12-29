@@ -178,6 +178,8 @@ function EventView(props: { data: GetEventResponse }) {
     () => [event().id, talkId()] as const,
     ([eid, id]) => {
       if (!id) return;
+      // 移った先を選択として残す。残さないと、後の並べ替えで別の発表に移ってしまう
+      setTalkId(id);
       const url = new URL(location.href);
       if (url.searchParams.get("tid") !== id) {
         url.searchParams.set("tid", id);

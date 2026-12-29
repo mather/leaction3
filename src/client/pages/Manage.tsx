@@ -258,17 +258,44 @@ function ManageView(props: {
     });
   };
 
-  const setEvent = (event: EventInfo) =>
+  // 基本情報は項目ごとに、最後に書き換えた版を持つ。
+  // 取り消しは、その後に同じ項目が書き換えられていないときだけ行う（値が同じでも別の書き換えとみなす）
+  let eventWrites = 0;
+  const eventRevisions = new Map<keyof EventInfo, number>();
+  const touchEvent = (keys: readonly (keyof EventInfo)[]): number => {
+    eventWrites++;
+    for (const key of keys) eventRevisions.set(key, eventWrites);
+    return eventWrites;
+  };
+  /** 楽観的に書き換え、取り消す関数を返す */
+  const patchEvent = (patch: Partial<EventInfo>): (() => void) => {
+    const keys = Object.keys(patch) as (keyof EventInfo)[];
+    const before = Object.fromEntries(keys.map((key) => [key, store.event[key]]));
+    const revision = touchEvent(keys);
+    setStore((s) => {
+      Object.assign(s.event, patch);
+    });
+    return () => {
+      const stale = keys.filter((key) => eventRevisions.get(key) === revision);
+      setStore((s) => {
+        for (const key of stale) Object.assign(s.event, { [key]: before[key] });
+      });
+    };
+  };
+
+  const setEvent = (event: EventInfo) => {
+    touchEvent(Object.keys(event) as (keyof EventInfo)[]);
     setStore((s) => {
       reconcile(event)(s.event);
     });
+  };
 
   /** 最新の内容を読み込み直す。読み込めたら true */
   const reload = async (): Promise<boolean> => {
     try {
       const latest = await props.reload();
+      setEvent(latest.event);
       setStore((s) => {
-        reconcile(latest.event)(s.event);
         reconcile(latest.commentCounts)(s.commentCounts);
       });
       setTalks(latest.talks);
@@ -474,22 +501,7 @@ function ManageView(props: {
               event={store.event}
               onSave={(patch) =>
                 void save({
-                  optimistic: () => {
-                    const before = { ...store.event, hashtags: [...store.event.hashtags] };
-                    const changed = Object.keys(patch) as (keyof UpdateEventRequest)[];
-                    setStore((s) => {
-                      Object.assign(s.event, patch);
-                    });
-                    // その後に書き換えられていない項目だけを戻す
-                    return () =>
-                      setStore((s) => {
-                        for (const key of changed) {
-                          if (sameValue(s.event[key], patch[key])) {
-                            Object.assign(s.event, { [key]: before[key] });
-                          }
-                        }
-                      });
-                  },
+                  optimistic: () => patchEvent(patch),
                   call: () => updateEvent(eventId, patch),
                   apply: (r) => setEvent(r.event),
                   success: "保存しました",
@@ -510,15 +522,7 @@ function ManageView(props: {
               }}
               onToggleOpen={(open) =>
                 void save({
-                  optimistic: () => {
-                    setStore((s) => {
-                      s.event.commentsOpen = open;
-                    });
-                    return () =>
-                      setStore((s) => {
-                        if (s.event.commentsOpen === open) s.event.commentsOpen = !open;
-                      });
-                  },
+                  optimistic: () => patchEvent({ commentsOpen: open }),
                   call: () => updateEvent(eventId, { commentsOpen: open }),
                   apply: (r) => setEvent(r.event),
                   success: open ? "コメントの受付を再開しました" : "コメントの受付を停止しました",
@@ -1048,14 +1052,6 @@ function CommentsTab(props: {
       </Sheet>
     </>
   );
-}
-
-/** 基本情報の値が同じか。ハッシュタグは配列なので中身で比べる */
-function sameValue(a: unknown, b: unknown): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((x, i) => x === b[i]);
-  }
-  return a === b;
 }
 
 /** 基本情報の入力値を、API に送る値にする。空の任意項目は null */
